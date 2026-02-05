@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Monitoreo - Gestor de Productos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .dashboard-container {
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .metric-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #667eea;
+            margin: 10px 0;
+        }
+
+        .metric-label {
+            font-size: 0.9rem;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .metric-icon {
+            font-size: 2rem;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .status-up {
+            color: #28a745;
+        }
+
+        .status-down {
+            color: #dc3545;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .requests-log {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .request-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            font-size: 0.85rem;
+            background: #f9f9f9;
+            margin-bottom: 5px;
+            border-radius: 5px;
+        }
+
+        .request-row:hover {
+            background: #f0f0f0;
+        }
+
+        .method-badge {
+            font-weight: bold;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 0.75rem;
+        }
+
+        .method-get {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .method-post {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+
+        .method-put {
+            background: #fff3e0;
+            color: #e65100;
+        }
+
+        .method-delete {
+            background: #fce4ec;
+            color: #c2185b;
+        }
+
+        .status-200 {
+            color: #28a745;
+        }
+
+        .status-400 {
+            color: #ffc107;
+        }
+
+        .status-500 {
+            color: #dc3545;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            margin: 0;
+            color: #667eea;
+        }
+
+        .refresh-btn {
+            background: #667eea;
+            border: none;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .refresh-btn:hover {
+            background: #764ba2;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .status-indicator.online {
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid dashboard-container">
+        <!-- Header -->
+        <div class="header">
+            <div class="row align-items-center">
+                <div class="col">
+                    <h1><i class="fas fa-tachometer-alt"></i> Dashboard de Monitoreo</h1>
+                    <p class="text-muted">Sistema en tiempo real de monitoreo del servidor y API</p>
+                </div>
+                <div class="col-auto">
+                    <button class="btn refresh-btn text-white" onclick="actualizarMetricas()">
+                        <i class="fas fa-sync-alt"></i> Actualizar Ahora
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Estado del Servidor -->
+        <div class="grid-2">
+            <div class="metric-card">
+                <div class="metric-icon">
+                    <i class="fas fa-server"></i>
+                </div>
+                <div class="metric-label">Estado del Servidor</div>
+                <div id="estadoServidor" class="metric-value">
+                    <span class="status-indicator online"></span>
+                    <span id="statusText">ACTIVO</span>
+                </div>
+                <small id="ultimaActualizacion" class="text-muted"></small>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-icon">
+                    <i class="fas fa-database"></i>
+                </div>
+                <div class="metric-label">Estado de la Base de Datos</div>
+                <div id="estadoDB" class="metric-value">
+                    <span class="status-indicator online"></span>
+                    CONECTADA
+                </div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-icon">
+                    <i class="fas fa-hourglass-half"></i>
+                </div>
+                <div class="metric-label">Tiempo de Respuesta Promedio</div>
+                <div id="tiempoPromedio" class="metric-value">-- ms</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-icon">
+                    <i class="fas fa-chart-bar"></i>
+                </div>
+                <div class="metric-label">Total de Requests</div>
+                <div id="totalRequests" class="metric-value">0</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-icon">
+                    <i class="fas fa-exclamation-circle"></i>
+                </div>
+                <div class="metric-label">Total de Errores</div>
+                <div id="totalErrores" class="metric-value">0</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-icon">
+                    <i class="fas fa-percentage"></i>
+                </div>
+                <div class="metric-label">Tasa de Errores</div>
+                <div id="tasaErrores" class="metric-value">0%</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-icon">
+                    <i class="fas fa-memory"></i>
+                </div>
+                <div class="metric-label">Memoria Usada</div>
+                <div id="memoriaUsada" class="metric-value">-- MB</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="metric-label">Tiempo de Operación</div>
+                <div id="tiempoOperacion" class="metric-value">-- s</div>
+            </div>
+        </div>
+
+        <!-- Detalles de Rendimiento -->
+        <div class="row mt-4">
+            <div class="col-md-6">
+                <div class="chart-container">
+                    <h3><i class="fas fa-chart-line"></i> Tiempos de Respuesta</h3>
+                    <div id="tiemposChart" style="height: 300px; background: #f9f9f9; border-radius: 5px; display: flex; align-items: center; justify-content: center;">
+                        <p class="text-muted">Cargando gráfico...</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="chart-container">
+                    <h3><i class="fas fa-pie-chart"></i> Distribución de Métodos HTTP</h3>
+                    <div id="metodosChart" style="height: 300px; background: #f9f9f9; border-radius: 5px; display: flex; align-items: center; justify-content: center;">
+                        <p class="text-muted">Cargando gráfico...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Log de Requests -->
+        <div class="mt-4">
+            <div class="requests-log">
+                <h3 style="margin-bottom: 15px;">
+                    <i class="fas fa-list"></i> Últimas Requests (últimas 20)
+                </h3>
+                <div style="margin-bottom: 10px;">
+                    <small class="text-muted">Actualización cada 5 segundos</small>
+                </div>
+                <div id="requestsLog" style="display: flex; flex-direction: column-reverse;">
+                    <div class="request-row">
+                        <span>Cargando requests...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API_URL = 'http://localhost:3000';
+
+        // Actualizar métricas
+        async function actualizarMetricas() {
+            try {
+                // Obtener health
+                const healthRes = await fetch(`${API_URL}/health`);
+                const health = await healthRes.json();
+
+                // Obtener métricas detalladas
+                const metricsRes = await fetch(`${API_URL}/metrics`);
+                const metrics = await metricsRes.json();
+
+                // Actualizar elementos
+                document.getElementById('tiempoPromedio').textContent = health.tiempoRespuestaPromedio;
+                document.getElementById('totalRequests').textContent = health.requestsCount;
+                document.getElementById('totalErrores').textContent = health.erroresCount;
+                document.getElementById('tasaErrores').textContent = health.tasaErrores;
+                document.getElementById('memoriaUsada').textContent = health.memoria.usada;
+                document.getElementById('tiempoOperacion').textContent = health.uptime + 's';
+                document.getElementById('ultimaActualizacion').textContent = 'Última actualización: ' + new Date().toLocaleTimeString();
+
+                // Mostrar requests
+                mostrarRequests(metrics.ultimasRequests);
+
+            } catch (error) {
+                console.error('Error al actualizar métricas:', error);
+                document.getElementById('statusText').textContent = 'DESCONECTADO';
+            }
+        }
+
+        function mostrarRequests(requests) {
+            const container = document.getElementById('requestsLog');
+            if (!requests || requests.length === 0) {
+                container.innerHTML = '<div class="request-row"><span class="text-muted">No hay requests registradas</span></div>';
+                return;
+            }
+
+            const html = requests.map(req => {
+                const metodoBadge = `method-${req.metodo.toLowerCase()}`;
+                const statusClass = `status-${Math.floor(req.status / 100)}00`;
+                
+                return `
+                    <div class="request-row">
+                        <div style="flex: 1;">
+                            <span class="method-badge ${metodoBadge}">${req.metodo}</span>
+                            <span style="margin: 0 10px; color: #666;">${req.ruta}</span>
+                        </div>
+                        <div>
+                            <span class="${statusClass}" style="font-weight: bold;">${req.status}</span>
+                            <span style="margin: 0 10px; color: #999;">${req.duracion}ms</span>
+                            <span style="color: #ccc; font-size: 0.8rem;">${new Date(req.timestamp).toLocaleTimeString()}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = html;
+        }
+
+        // Actualizar cada 5 segundos
+        setInterval(actualizarMetricas, 5000);
+
+        // Actualizar al cargar
+        actualizarMetricas();
+    </script>
+</body>
+</html>

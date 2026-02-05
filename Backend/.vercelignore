@@ -1,0 +1,9 @@
+node_modules/
+npm-debug.log
+.env
+.git
+__tests__/
+tests-carga/
+*.test.js
+.DS_Store
+.vercel/
